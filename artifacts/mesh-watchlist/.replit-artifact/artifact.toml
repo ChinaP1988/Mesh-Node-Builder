@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Mesh Node Watchlist"
+description = "A standalone responsive personal dashboard for browsing Chicagoland Mesh CoreScope nodes, maintaining a localStorage watchlist with daily change diffs, and importing/exporting watchlists as validated JSON."
+version = "1.0.0"
+id = "artifacts/mesh-watchlist"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19271
+
+[services.development]
+run = "pnpm --filter @workspace/mesh-watchlist run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mesh-watchlist", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/mesh-watchlist/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19271"
+BASE_PATH = "/"

@@ -1,0 +1,230 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Mesh Node Watchlist read-only proxy API for Chicagoland Mesh CoreScope nodes
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: nodes
+    description: Verified Chicagoland Mesh CoreScope node data
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /nodes:
+    get:
+      operationId: getMeshNodes
+      tags: [nodes]
+      summary: Fetch Chicagoland Mesh CoreScope nodes
+      description: >-
+        Read-only cached proxy for https://corescope.chicagolandmesh.org/api/nodes.
+        Paginates upstream pages (limit=500), validates responses, applies a 10s
+        per-request timeout, and caches for 90 seconds to stay polite to the upstream server.
+      parameters:
+        - name: force
+          in: query
+          required: false
+          description: Bypass the server cache if outside the polite cooldown window
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Verified CoreScope node list and metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeshNodesResponse"
+        "429":
+          description: Upstream rate limit or polite refresh cooldown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "502":
+          description: Upstream returned an invalid or error response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "504":
+          description: Upstream request timed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    MeshRoleCounts:
+      type: object
+      properties:
+        companions:
+          type: integer
+        repeaters:
+          type: integer
+        rooms:
+          type: integer
+        sensors:
+          type: integer
+        other:
+          type: integer
+      required:
+        - companions
+        - repeaters
+        - rooms
+        - sensors
+        - other
+    MeshNode:
+      type: object
+      properties:
+        publicKey:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [repeater, companion, room, sensor, unknown]
+        status:
+          type: string
+          enum: [active, stale]
+        lastHeard:
+          type: ["string", "null"]
+        lastSeen:
+          type: ["string", "null"]
+        effectiveLastHeard:
+          type: ["string", "null"]
+        firstSeen:
+          type: ["string", "null"]
+        advertCount:
+          type: ["integer", "null"]
+        lat:
+          type: ["number", "null"]
+        lon:
+          type: ["number", "null"]
+        hasLocation:
+          type: boolean
+        regions:
+          type: array
+          items:
+            type: string
+        regionBasis:
+          type: ["string", "null"]
+        relayActive:
+          type: ["boolean", "null"]
+        relayCount1h:
+          type: ["integer", "null"]
+        relayCount24h:
+          type: ["integer", "null"]
+        lastRelayed:
+          type: ["string", "null"]
+        hashSize:
+          type: ["integer", "null"]
+        hashPrefix:
+          type: string
+        usefulnessGrade:
+          type: ["string", "null"]
+        batteryMv:
+          type: ["number", "null"]
+        temperatureC:
+          type: ["number", "null"]
+        foreign:
+          type: ["boolean", "null"]
+      required:
+        - publicKey
+        - name
+        - role
+        - status
+        - lastHeard
+        - lastSeen
+        - effectiveLastHeard
+        - firstSeen
+        - advertCount
+        - lat
+        - lon
+        - hasLocation
+        - regions
+        - regionBasis
+        - relayActive
+        - relayCount1h
+        - relayCount24h
+        - lastRelayed
+        - hashSize
+        - hashPrefix
+        - usefulnessGrade
+        - batteryMv
+        - temperatureC
+        - foreign
+    MeshNodesResponse:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/MeshNode"
+        total:
+          type: integer
+        counts:
+          $ref: "#/components/schemas/MeshRoleCounts"
+        regions:
+          type: array
+          items:
+            type: string
+        fetchedAt:
+          type: string
+        cached:
+          type: boolean
+        cacheAgeSec:
+          type: integer
+        cacheTtlSec:
+          type: integer
+        sourceUrl:
+          type: string
+        upstreamEndpoint:
+          type: string
+        statusThresholdNote:
+          type: string
+      required:
+        - nodes
+        - total
+        - counts
+        - regions
+        - fetchedAt
+        - cached
+        - cacheAgeSec
+        - cacheTtlSec
+        - sourceUrl
+        - upstreamEndpoint
+        - statusThresholdNote
+    ApiErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        retryAfterSec:
+          type: ["integer", "null"]
+      required:
+        - error
+        - code
