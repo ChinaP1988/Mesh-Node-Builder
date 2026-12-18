@@ -16,6 +16,7 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 // ---------------------------------------------------------------------------
 
 let _baseUrl: string | null = null;
+let _staticNodesUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
 
 /**
@@ -27,6 +28,10 @@ let _authTokenGetter: AuthTokenGetter | null = null;
  */
 export function setBaseUrl(url: string | null): void {
   _baseUrl = url ? url.replace(/\/+$/, "") : null;
+}
+
+export function setStaticNodesUrl(url: string | null): void {
+  _staticNodesUrl = url;
 }
 
 /**
@@ -326,6 +331,13 @@ export async function customFetch<T = unknown>(
   input: RequestInfo | URL,
   options: CustomFetchOptions = {},
 ): Promise<T> {
+  if (_staticNodesUrl) {
+    const rawUrl = resolveUrl(input);
+    if (rawUrl === "/api/nodes" || rawUrl.startsWith("/api/nodes?")) {
+      const sep = _staticNodesUrl.includes("?") ? "&" : "?";
+      input = `${_staticNodesUrl}${sep}t=${Date.now()}`;
+    }
+  }
   input = applyBaseUrl(input);
   const { responseType = "auto", headers: headersInit, ...init } = options;
 
